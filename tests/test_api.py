@@ -245,3 +245,31 @@ async def test_old_receiving_path_not_exposed(api):
     response = await client.post("/tasks/receiving", json=PAYLOAD)
     assert response.status_code == 404
     orchestrator.submit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("code", [422, 503, 504])
+async def test_swagger_error_examples_match_actual_responses(api, code):
+    client, orchestrator = api
+    schema = (await client.get("/openapi.json")).json()
+    example = schema["paths"]["/api/receiving"]["post"]["responses"][str(code)]["content"]["application/json"]["example"]
+    if code == 422:
+        response = await client.post("/api/receiving", json={**PAYLOAD, "sku": ""})
+        orchestrator.submit.assert_not_awaited()
+    else:
+        orchestrator.submit.return_value = deepcopy(example)
+        response = await client.post("/api/receiving", json=PAYLOAD)
+    assert response.status_code == code
+    assert response.json() == example
+    assert example["result"] is None
+    assert isinstance(example["error"]["retryable"], bool)
+
+
+@pytest.mark.parametrize("connected,code", [(True, 200), (False, 503)])
+async def test_swagger_health_examples_match_actual_responses(api, connected, code):
+    client, orchestrator = api
+    orchestrator.is_connected = connected
+    schema = (await client.get("/openapi.json")).json()
+    example = schema["paths"]["/health"]["get"]["responses"][str(code)]["content"]["application/json"]["example"]
+    response = await client.get("/health")
+    assert response.status_code == code
+    assert response.json() == example

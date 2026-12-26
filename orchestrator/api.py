@@ -1,6 +1,7 @@
 """REST API приёмки товара поверх существующего NATS-оркестратора."""
 
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from typing import Annotated
 
 from fastapi import Body, FastAPI, Request, Response
@@ -25,6 +26,20 @@ SUCCESS_EXAMPLE = {
     "result": {"delivery_id": "DEL-001", "sku": "SKU-001", "expected_quantity": 10, "actual_quantity": 10, "receiving_status": "accepted", "quantity_delta": 0, "discrepancy_quantity": 0},
     "error": None,
 }
+
+VALIDATION_EXAMPLE = error_response(
+    None, None, "INVALID_PAYLOAD", "Некорректные данные приёмки",
+    status="validation_error", retryable=False,
+    details=[{"field": "sku", "message": "Обязательна непустая строка"}],
+)
+UNAVAILABLE_EXAMPLE = error_response(
+    SUCCESS_EXAMPLE["task_id"], 1, "NATS_UNAVAILABLE", "Соединение с NATS недоступно",
+)
+TIMEOUT_EXAMPLE = error_response(
+    SUCCESS_EXAMPLE["task_id"], 4, "TASK_TIMEOUT", "Результат не получен после 4 попыток",
+)
+HEALTH_OK_EXAMPLE = {"status": "ok", "nats_connected": True}
+HEALTH_UNAVAILABLE_EXAMPLE = {"status": "degraded", "nats_connected": False}
 
 VALIDATION_MESSAGES = {
     "missing": "Обязательное поле отсутствует",
@@ -88,9 +103,9 @@ def create_app(*, orchestrator_factory=Orchestrator):
         response_model=ReceivingResponse,
         responses={
             200: {"description": "Проверка выполнена: совпадение, недостача или излишек", "content": {"application/json": {"example": SUCCESS_EXAMPLE}}},
-            422: {"model": ReceivingResponse, "description": "Ошибка валидации запроса или задачи"},
-            503: {"model": ReceivingResponse, "description": "NATS недоступен либо получена окончательная техническая ошибка агента"},
-            504: {"model": ReceivingResponse, "description": "Истекло время ожидания результата после разрешённых попыток"},
+            422: {"model": ReceivingResponse, "description": "Ошибка валидации запроса или задачи", "content": {"application/json": {"example": VALIDATION_EXAMPLE}}},
+            503: {"model": ReceivingResponse, "description": "NATS недоступен либо получена окончательная техническая ошибка агента", "content": {"application/json": {"example": UNAVAILABLE_EXAMPLE}}},
+            504: {"model": ReceivingResponse, "description": "Истекло время ожидания результата после разрешённых попыток", "content": {"application/json": {"example": TIMEOUT_EXAMPLE}}},
         },
     )
     async def receiving(
@@ -108,7 +123,10 @@ def create_app(*, orchestrator_factory=Orchestrator):
         "/health", tags=["Мониторинг"], summary="Проверить готовность приложения",
         description="HTTP 200 при готовом подключении к NATS; HTTP 503 при потере связи или завершении оркестратора. Не проверяет наличие агентов или доставку отдельной задачи.",
         response_model=HealthResponse,
-        responses={503: {"model": HealthResponse, "description": "Оркестратор не готов к обмену через NATS"}},
+        responses={
+            200: {"description": "Приложение готово", "content": {"application/json": {"example": HEALTH_OK_EXAMPLE}}},
+            503: {"model": HealthResponse, "description": "Оркестратор не готов к обмену через NATS", "content": {"application/json": {"example": HEALTH_UNAVAILABLE_EXAMPLE}}},
+        },
     )
     async def health(request: Request, response: Response):
         connected = request.app.state.orchestrator.is_connected
@@ -125,6 +143,19 @@ def create_app(*, orchestrator_factory=Orchestrator):
         orchestrator = request.app.state.orchestrator
         return MetricsResponse(processed_tasks=orchestrator.processed_tasks, pending_tasks=orchestrator.pending_count)
 
+    generate_openapi = app.openapi
+
+    def openapi_with_complete_examples():
+        schema = generate_openapi()
+        # При построении OpenAPI FastAPI удаляет значения None из примеров.
+        # В контракте эти поля обязательны, поэтому восстанавливаем явные null
+        # в готовой схеме, не меняя моделей или реальных HTTP-ответов.
+        examples = {200: SUCCESS_EXAMPLE, 422: VALIDATION_EXAMPLE, 503: UNAVAILABLE_EXAMPLE, 504: TIMEOUT_EXAMPLE}
+        for code, example in examples.items():
+            schema["paths"]["/api/receiving"]["post"]["responses"][str(code)]["content"]["application/json"]["example"] = deepcopy(example)
+        return schema
+
+    app.openapi = openapi_with_complete_examples
     return app
 
 
