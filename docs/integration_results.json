@@ -1,0 +1,319 @@
+{
+  "checked_at_utc": "2026-12-26T11:18:45.449037+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "batch_id": "172a87637852",
+  "health": {
+    "status": "ok",
+    "nats_connected": true
+  },
+  "docs_status": 200,
+  "scenarios": [
+    {
+      "name": "accepted",
+      "http_status": 200,
+      "response": {
+        "task_id": "4754446c-33a6-4314-95b2-39e97b3a854c",
+        "type": "receiving",
+        "attempt": 1,
+        "agent_id": "receiving-1",
+        "status": "completed",
+        "result": {
+          "delivery_id": "DEMO-172a87637852-accepted",
+          "sku": "SKU-001",
+          "expected_quantity": 10,
+          "actual_quantity": 10,
+          "receiving_status": "accepted",
+          "quantity_delta": 0,
+          "discrepancy_quantity": 0
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "shortage",
+      "http_status": 200,
+      "response": {
+        "task_id": "c90db21a-91df-446f-998c-88177027ca11",
+        "type": "receiving",
+        "attempt": 1,
+        "agent_id": "receiving-1",
+        "status": "completed",
+        "result": {
+          "delivery_id": "DEMO-172a87637852-shortage",
+          "sku": "SKU-001",
+          "expected_quantity": 10,
+          "actual_quantity": 7,
+          "receiving_status": "shortage",
+          "quantity_delta": -3,
+          "discrepancy_quantity": 3
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "surplus",
+      "http_status": 200,
+      "response": {
+        "task_id": "a187c9df-127a-4c34-9b55-c7435771a6f0",
+        "type": "receiving",
+        "attempt": 1,
+        "agent_id": "receiving-1",
+        "status": "completed",
+        "result": {
+          "delivery_id": "DEMO-172a87637852-surplus",
+          "sku": "SKU-001",
+          "expected_quantity": 10,
+          "actual_quantity": 12,
+          "receiving_status": "surplus",
+          "quantity_delta": 2,
+          "discrepancy_quantity": 2
+        },
+        "error": null
+      }
+    },
+    {
+      "name": "full_shortage",
+      "http_status": 200,
+      "response": {
+        "task_id": "d4b10d0c-453a-4d14-bb3c-2ee30ba145c0",
+        "type": "receiving",
+        "attempt": 1,
+        "agent_id": "receiving-1",
+        "status": "completed",
+        "result": {
+          "delivery_id": "DEMO-172a87637852-full_shortage",
+          "sku": "SKU-001",
+          "expected_quantity": 10,
+          "actual_quantity": 0,
+          "receiving_status": "shortage",
+          "quantity_delta": -10,
+          "discrepancy_quantity": 10
+        },
+        "error": null
+      }
+    }
+  ],
+  "invalid_cases": [
+    {
+      "field": "expected_quantity",
+      "value": 0,
+      "http_status": 422
+    },
+    {
+      "field": "actual_quantity",
+      "value": -1,
+      "http_status": 422
+    },
+    {
+      "field": "sku",
+      "value": " ",
+      "http_status": 422
+    },
+    {
+      "field": "actual_quantity",
+      "value": 10.0,
+      "http_status": 422
+    }
+  ],
+  "load_requests": 30,
+  "distribution": {
+    "receiving-1": 18,
+    "receiving-2": 12
+  },
+  "metrics_before": {
+    "processed_tasks": 0,
+    "pending_tasks": 0
+  },
+  "metrics_after": {
+    "processed_tasks": 34,
+    "pending_tasks": 0
+  },
+  "log_bytes": {
+    "nats.log": 599,
+    "orchestrator-1.log": 11931,
+    "receiving-1.log": 5399,
+    "receiving-2.log": 3349
+  },
+  "tasks": [
+    {
+      "task_id": "f81dba78-2129-4b1d-8caf-af19de9364ca",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-01"
+    },
+    {
+      "task_id": "2c0ada60-4a85-4c2a-b851-2efc91b8904c",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-02"
+    },
+    {
+      "task_id": "1b9f5344-cce5-4e6c-879b-b0217201f4aa",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-03"
+    },
+    {
+      "task_id": "7492e173-f7e6-4c67-af79-9bbedd1f35ce",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-04"
+    },
+    {
+      "task_id": "54420745-a5b2-4af9-be8a-f63bed9cafb2",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-05"
+    },
+    {
+      "task_id": "e91c5c53-b21a-4612-866a-4ef09f3a7408",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-06"
+    },
+    {
+      "task_id": "c410fb57-f98f-4e99-8fb8-0761e28bd734",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-07"
+    },
+    {
+      "task_id": "093eb7a0-f6b0-4d74-83c9-141334d844e0",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-08"
+    },
+    {
+      "task_id": "7fdb7100-e601-411f-8bec-be9281477342",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-09"
+    },
+    {
+      "task_id": "7234fa10-23e5-454c-b4f7-152ba72f13ec",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-10"
+    },
+    {
+      "task_id": "dc51ac36-a5a0-4208-a811-249a34288391",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-11"
+    },
+    {
+      "task_id": "bf395488-1777-4132-b5d8-39e086136afa",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-12"
+    },
+    {
+      "task_id": "abe32937-7c37-4563-b75d-348996303080",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-13"
+    },
+    {
+      "task_id": "df944b80-e7a5-4637-8bb0-5f86340b1d2c",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-14"
+    },
+    {
+      "task_id": "3f667387-1b3c-4292-851f-597fd7665269",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-15"
+    },
+    {
+      "task_id": "c010b192-97f2-4aac-b592-c0aa5c7d9635",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-16"
+    },
+    {
+      "task_id": "6b1210db-ed31-4121-b387-47c2a6cfc87e",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-17"
+    },
+    {
+      "task_id": "bef75645-c08c-4d93-a3a6-86e25279c820",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-18"
+    },
+    {
+      "task_id": "7a830983-a46c-4933-b885-5dd2dd059808",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-19"
+    },
+    {
+      "task_id": "0d89f366-ef03-4fdb-98a5-c860ee8f2386",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-20"
+    },
+    {
+      "task_id": "c314c879-b2a0-4a6f-beca-961aa3c0dba7",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-21"
+    },
+    {
+      "task_id": "d271f153-1402-4f91-94ac-d89d4bb74b74",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-22"
+    },
+    {
+      "task_id": "3bbffbb7-be61-432f-899f-86adc6ea8032",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-23"
+    },
+    {
+      "task_id": "44c0a8fc-2b86-4b8b-884a-10fa78e8426e",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-24"
+    },
+    {
+      "task_id": "990b0457-9d77-43aa-b2dc-39ae37c40f2c",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-25"
+    },
+    {
+      "task_id": "6bd49fbb-94bc-49a4-bfff-ef33be238727",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-26"
+    },
+    {
+      "task_id": "3c508ea4-af07-42fa-aba7-9e44dbf478ae",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-27"
+    },
+    {
+      "task_id": "3d1e39b5-21b9-4643-9054-e8c722f6b981",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-28"
+    },
+    {
+      "task_id": "79436391-b735-4c6a-bd70-87c549e4594d",
+      "agent_id": "receiving-2",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-29"
+    },
+    {
+      "task_id": "f451f27b-df1e-4c49-a009-2f21345fa2ba",
+      "agent_id": "receiving-1",
+      "attempt": 1,
+      "delivery_id": "LOAD-172a87637852-30"
+    }
+  ]
+}

@@ -666,7 +666,10 @@ Swagger UI, git log --oneline и git status.
 
 **Проверка:** `docker compose config`, сборка и итоговый запуск успешны; четыре сервиса healthy. Реально проверены `/health`, `/metrics`, `/docs`, совпадение, недостача, излишек и полная недостача (HTTP 200), четыре некорректных входа (HTTP 422). Серия из 30 корректных запросов распределилась: `receiving-1` — 18, `receiving-2` — 12; все выполнились с первой попытки. С учётом четырёх сценариев метрики изменились с 0 до 34 обработанных задач, ожиданий 0. Созданы непустые `nats.log`, `orchestrator-1.log`, `receiving-1.log`, `receiving-2.log`; проверены идентификаторы нагрузочных задач в логах оркестратора и исполнителей. При первом запуске исправлен healthcheck: список тем находится в `subscriptions_list`, поле `subscriptions` содержит число. Успешны 118 Python-тестов, сборка Go, `go vet`, Go-тесты и `pip check`; покрытие `internal/receivingagent` стало 55,3%, бизнес-логики осталось 100,0%. Docker Engine 29.9.1 доступен с разрешённым доступом к каналу.
 
-**Коммит:** изменения разделяются по смыслу на `feat: containerize warehouse MAS with readiness checks` и `test: verify container integration and agent load balancing`; фактическая ссылка на первый коммит добавляется после его создания, собственный хеш заключительного коммита не приводится.
+**Коммит:**
+
+- `bd2c192 feat: containerize warehouse MAS with readiness checks`
+- `test: verify container integration and agent load balancing` — коммит скрипта, фактического отчёта и окончательного обновления журнала; его собственный хеш здесь не приводится.
 
 **Время:** не фиксировалось.
 
@@ -706,7 +709,7 @@ go build ./...
 go vet ./...
 go test ./... -v
 go test ./... -cover
-./.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=build/.pytest-stage5-final
+./.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=build/.pytest-stage6
 ./.venv/Scripts/python.exe -m pip check
 docker info
 docker info --format '{{json .ServerVersion}}'
@@ -716,7 +719,7 @@ docker compose ps
 ./.venv/Scripts/python.exe scripts/check_integration.py --report docs/integration_results.json
 ```
 
-Пути форматирования расширялись по мере появления каталогов. Полная команда pytest приведена для последней проверки этапа 5; служебный каталог исключён из Git. Последняя проверка Docker Engine выполнена с разрешённым доступом к каналу.
+Пути форматирования расширялись по мере появления каталогов. Полная команда pytest приведена для последней проверки этапа 6; служебный каталог исключён из Git. Последняя проверка Docker Engine выполнена с разрешённым доступом к каналу.
 
 ### Последняя подтверждённая проверка приложения (этап 6)
 
