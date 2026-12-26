@@ -1,0 +1,47 @@
+{
+  "recorded_at_utc": "2026-12-26T15:44:42.968776+00:00",
+  "tested_commit": "6a2561704e96544796166a575ab980a668e05535",
+  "clone_source": "local Git clone; tracked files only",
+  "absent_before_start": [
+    ".venv",
+    ".env",
+    "logs",
+    "build",
+    ".pytest_cache"
+  ],
+  "compose_project": "lab13-repro-6a25617",
+  "project_isolation": "COMPOSE_PROJECT_NAME only; default application configuration unchanged",
+  "command": "docker compose up --build -d",
+  "api_port": 8000,
+  "host_python_go_nats_required_for_startup": false,
+  "env_example_preserved": true,
+  "startup_succeeded": true,
+  "service_health": {
+    "nats": "healthy",
+    "orchestrator": "healthy",
+    "receiving-1": "healthy",
+    "receiving-2": "healthy"
+  },
+  "demo_exit_code": 0,
+  "demo_load_requests": 30,
+  "distribution": {
+    "receiving-1": 16,
+    "receiving-2": 14
+  },
+  "business_requests": 3,
+  "invalid_request_http_status": 422,
+  "metrics": {
+    "processed_tasks": 33,
+    "pending_tasks": 0
+  },
+  "logs": {
+    "nats.log": 778,
+    "orchestrator-1.log": 11160,
+    "receiving-1.log": 4167,
+    "receiving-2.log": 3962
+  },
+  "cleanup_retried": true,
+  "cleanup_note": "Temporary check script tried to inspect an already removed image; remaining cleanup completed separately.",
+  "temporary_resources_removed": true,
+  "main_api_restored": true
+}
