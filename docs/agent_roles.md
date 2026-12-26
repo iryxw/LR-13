@@ -129,7 +129,7 @@ sequenceDiagram
     participant O as Python-оркестратор
     participant N as NATS
     participant A as Агент приёмки 1 или 2
-    C->>API: POST /tasks/receiving
+    C->>API: POST /api/receiving
     API->>O: Проверенные данные приёмки
     O->>N: warehouse.receiving.tasks
     Note over N,A: Общая queue group: warehouse.receiving.workers

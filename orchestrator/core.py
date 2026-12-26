@@ -39,6 +39,11 @@ class Orchestrator:
     def pending_count(self):
         return len(self._pending)
 
+    @property
+    def is_connected(self):
+        """Готовность оркестратора обслуживать запросы через NATS."""
+        return self._ready and not self._closing and not self._closed and self._nc.is_connected
+
     async def connect(self):
         async with self._lifecycle_lock:
             if self._closing or self._closed:
