@@ -1,0 +1,91 @@
+name: lab13-warehouse-v3
+
+x-agent-environment: &agent-environment
+  NATS_URL: ${NATS_URL:-nats://nats:4222}
+  NATS_MONITOR_URL: ${NATS_MONITOR_URL:-http://nats:8222}
+  LOG_DIR: /app/logs
+
+x-agent: &agent
+  image: lab13-warehouse-agent:local
+  build:
+    context: .
+    dockerfile: agents/Dockerfile
+  restart: unless-stopped
+  networks: [warehouse]
+  depends_on:
+    nats:
+      condition: service_healthy
+  volumes:
+    - ${LOGS_DIR:-./logs}:/app/logs
+  healthcheck:
+    test: ["CMD", "/app/receiving", "--healthcheck"]
+    interval: 5s
+    timeout: 5s
+    start_period: 5s
+    retries: 6
+  stop_grace_period: 25s
+
+services:
+  nats:
+    image: nats:2.15.4-alpine
+    command: ["--http_port", "8222", "--log", "/logs/nats.log"]
+    restart: unless-stopped
+    networks: [warehouse]
+    volumes:
+      - ${LOGS_DIR:-./logs}:/logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz"]
+      interval: 3s
+      timeout: 3s
+      start_period: 5s
+      retries: 10
+    stop_grace_period: 10s
+
+  receiving-1:
+    <<: *agent
+    environment:
+      <<: *agent-environment
+      AGENT_ID: ${RECEIVING_1_ID:-receiving-1}
+
+  receiving-2:
+    <<: *agent
+    environment:
+      <<: *agent-environment
+      AGENT_ID: ${RECEIVING_2_ID:-receiving-2}
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    restart: unless-stopped
+    networks: [warehouse]
+    depends_on:
+      nats:
+        condition: service_healthy
+      receiving-1:
+        condition: service_healthy
+      receiving-2:
+        condition: service_healthy
+    environment:
+      NATS_URL: ${NATS_URL:-nats://nats:4222}
+      ORCHESTRATOR_ID: ${ORCHESTRATOR_ID:-orchestrator-1}
+      TASK_TIMEOUT: ${TASK_TIMEOUT:-5}
+      MAX_RETRIES: ${MAX_RETRIES:-3}
+      NATS_CONNECT_TIMEOUT: ${NATS_CONNECT_TIMEOUT:-5}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-25}
+      LOG_DIR: /app/logs
+    ports:
+      - 127.0.0.1:${API_PORT:-8000}:8000
+    volumes:
+      - ${LOGS_DIR:-./logs}:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 6
+    stop_grace_period: 60s
+
+networks:
+  warehouse:
+    driver: bridge

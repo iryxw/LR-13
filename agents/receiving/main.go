@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/nats-io/nats.go"
 
@@ -26,6 +27,19 @@ func run() int {
 	if err := cfg.Validate(); err != nil {
 		logger.Error("Некорректная конфигурация агента", "agent_id", cfg.AgentID, "task_id", "", "error", err)
 		return 1
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--healthcheck" {
+		monitorURL := os.Getenv("NATS_MONITOR_URL")
+		if monitorURL == "" {
+			monitorURL = "http://nats:8222"
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := receivingagent.CheckHealth(ctx, cfg.AgentID, monitorURL); err != nil {
+			logger.Error("Агент не готов", "agent_id", cfg.AgentID, "error", err)
+			return 1
+		}
+		return 0
 	}
 	logDir := os.Getenv("LOG_DIR")
 	if logDir == "" {
