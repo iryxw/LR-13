@@ -1,0 +1,56 @@
+{
+  "checked_at_utc": "2026-12-26T15:36:31.493818+00:00",
+  "orchestrator_before": {
+    "id": "b9dedf9bbc5acfe22301c19257365983b47623ac33df2b9394c9f173a9484316",
+    "started_at": "2026-12-26T15:35:42.551161898Z",
+    "restart_count": 0,
+    "health": "healthy"
+  },
+  "checks": [
+    {
+      "scenario": "nats_outage",
+      "offline_seconds": 20,
+      "offline_http": 503,
+      "restored_http": 200,
+      "orchestrator_restarted": false,
+      "agents_restarted": false,
+      "swagger_examples_match": true
+    },
+    {
+      "scenario": "one_agent_stopped",
+      "stopped": "receiving-1",
+      "survivor": "receiving-2",
+      "successful_requests": 5,
+      "restored_health": "healthy"
+    },
+    {
+      "scenario": "one_agent_stopped",
+      "stopped": "receiving-2",
+      "survivor": "receiving-1",
+      "successful_requests": 5,
+      "restored_health": "healthy"
+    },
+    {
+      "scenario": "both_agents_stopped",
+      "offline_http": 504,
+      "attempts": 4,
+      "pending_after_timeout": 0,
+      "restored_requests": 30,
+      "distribution": {
+        "receiving-1": 15,
+        "receiving-2": 15
+      },
+      "swagger_example_matches": true
+    }
+  ],
+  "orchestrator_after": {
+    "id": "b9dedf9bbc5acfe22301c19257365983b47623ac33df2b9394c9f173a9484316",
+    "started_at": "2026-12-26T15:35:42.551161898Z",
+    "restart_count": 0,
+    "health": "healthy"
+  },
+  "metrics_after": {
+    "processed_tasks": 43,
+    "pending_tasks": 0
+  }
+}

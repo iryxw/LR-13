@@ -56,7 +56,9 @@ class Orchestrator:
                         servers=[part.strip() for part in self.config.nats_url.split(",")],
                         name=self.config.orchestrator_id,
                         connect_timeout=self.config.connect_timeout,
-                        max_reconnect_attempts=10, reconnect_time_wait=1,
+                        # Восстановление соединения не ограничивает число
+                        # попыток задачи: max_retries по-прежнему не более 3.
+                        max_reconnect_attempts=-1, reconnect_time_wait=1,
                         error_cb=self._on_error, disconnected_cb=self._on_disconnected,
                         reconnected_cb=self._on_reconnected,
                         drain_timeout=self.config.shutdown_timeout,

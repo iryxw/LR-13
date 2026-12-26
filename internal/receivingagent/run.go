@@ -47,7 +47,7 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	nc, err := nats.Connect(cfg.NATSURL,
 		nats.Name(cfg.AgentID),
 		nats.Timeout(5*time.Second),
-		nats.MaxReconnects(10),
+		nats.MaxReconnects(-1),
 		nats.ReconnectWait(time.Second),
 		nats.DrainTimeout(15*time.Second),
 		nats.DisconnectErrHandler(func(_ *nats.Conn, err error) {

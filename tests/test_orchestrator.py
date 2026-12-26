@@ -476,3 +476,9 @@ async def test_connection_readiness_tracks_lifecycle(env):
     assert orchestrator.is_connected is True
     await orchestrator.close()
     assert orchestrator.is_connected is False
+
+
+async def test_reconnect_does_not_expire_but_task_retry_limit_stays_three(env):
+    orchestrator, client = env
+    assert client.connect.await_args.kwargs["max_reconnect_attempts"] == -1
+    assert orchestrator.config.max_retries == 3

@@ -6,7 +6,7 @@ x-agent-environment: &agent-environment
   LOG_DIR: /app/logs
 
 x-agent: &agent
-  image: lab13-warehouse-agent:local
+  image: ${COMPOSE_PROJECT_NAME:-lab13-warehouse-v3}-agent:local
   build:
     context: .
     dockerfile: agents/Dockerfile
