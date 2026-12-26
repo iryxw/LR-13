@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -37,9 +38,12 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	logger = logger.With("agent_id", cfg.AgentID)
+	var processed atomic.Uint64
+	defer func() {
+		logger.Info("Итоговый счётчик обработанных задач", "task_id", "", "processed_tasks", processed.Load())
+	}()
 	closed := make(chan struct{})
-	drainErrors := make(chan error, 1)
+	asyncErrors := make(chan error, 1)
 	nc, err := nats.Connect(cfg.NATSURL,
 		nats.Name(cfg.AgentID),
 		nats.Timeout(5*time.Second),
@@ -56,11 +60,9 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 		}),
 		nats.ErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, err error) {
 			logger.Error("Асинхронная ошибка NATS", "task_id", "", "error", err)
-			if errors.Is(err, nats.ErrDrainTimeout) {
-				select {
-				case drainErrors <- err:
-				default:
-				}
+			select {
+			case asyncErrors <- err:
+			default:
 			}
 		}),
 		nats.ClosedHandler(func(_ *nats.Conn) { close(closed) }),
@@ -73,10 +75,14 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	_, err = nc.QueueSubscribe(TaskSubject, QueueGroup, func(msg *nats.Msg) {
 		response, processErr := Process(msg.Data, cfg.AgentID)
 		if processErr != nil {
-			logger.Error("Некоррелируемая задача отклонена", "task_id", "", "error", processErr)
+			logger.Error("Некоррелируемая задача отклонена", "task_id", "", "error", processErr, "processed_tasks", processed.Load())
 			return
 		}
-		taskLogger := logger.With("task_id", response.TaskID, "attempt", response.Attempt)
+		// Считаем завершённые проверки корректно сопоставимых задач, включая
+		// validation_error. Повторная попытка — отдельная обработка. Доставка
+		// результата не входит в определение счётчика; некоррелируемый вход исключён.
+		count := processed.Add(1)
+		taskLogger := logger.With("task_id", response.TaskID, "attempt", response.Attempt, "processed_tasks", count)
 		if response.Error != nil {
 			taskLogger.Error("Ошибка проверки задачи", "code", response.Error.Code, "details", response.Error.Details)
 		}
@@ -117,8 +123,8 @@ func Run(ctx context.Context, cfg Config, logger *slog.Logger) error {
 	select {
 	case <-closed:
 		select {
-		case err := <-drainErrors:
-			return fmt.Errorf("таймаут обработки оставшихся задач: %w", err)
+		case err := <-asyncErrors:
+			return fmt.Errorf("работа агента сопровождалась асинхронной ошибкой NATS: %w", err)
 		default:
 		}
 		logger.Info("Агент корректно завершил работу", "task_id", "")
