@@ -28,7 +28,7 @@ class Orchestrator:
         self._owns_logger = logger is None
         self.logger = logger if logger is not None else create_logger(self.config)
         self._pending = {}
-        self._active = set()
+        self._active = {}
         self._lifecycle_lock = asyncio.Lock()
         self._ready = False
         self._closing = False
@@ -87,7 +87,8 @@ class Orchestrator:
 
         task_id = str(uuid4())
         owner = asyncio.current_task()
-        self._active.add(owner)
+        finished = asyncio.get_running_loop().create_future()
+        self._active[finished] = owner
         try:
             if not self._nc.is_connected:
                 return self._finish(error_response(task_id, 1, "NATS_UNAVAILABLE", "Соединение с NATS недоступно"))
@@ -119,7 +120,8 @@ class Orchestrator:
                 if attempt == self.config.max_retries + 1:
                     return self._finish(response)
         finally:
-            self._active.discard(owner)
+            self._active.pop(finished, None)
+            finished.set_result(None)
 
     def _finish(self, response):
         # Все изменения счётчика выполняются без await в одном event loop.
@@ -161,22 +163,25 @@ class Orchestrator:
             try:
                 if self._active:
                     _, pending = await asyncio.wait(tuple(self._active), timeout=self.config.shutdown_timeout)
-                    for task in pending:
+                    owners = [self._active[finished] for finished in pending if finished in self._active]
+                    for task in owners:
                         task.cancel()
-                    if pending:
-                        await asyncio.gather(*pending, return_exceptions=True)
+                    if owners:
+                        await asyncio.gather(*owners, return_exceptions=True)
                 if self._ready and self._nc.is_connected:
                     try:
                         await asyncio.wait_for(self._nc.drain(), timeout=self.config.shutdown_timeout)
                     except (TimeoutError, NATSError, OSError) as exc:
                         self.logger.error("Ошибка завершения NATS task_id= error=%s", exc)
             finally:
-                await self._nc.close()
-                self._ready = False
-                self._closed = True
-                for pending in self._pending.values():
-                    pending.future.cancel()
-                self._pending.clear()
-                self.logger.info("Оркестратор завершил работу task_id= processed_tasks=%s", self.processed_tasks)
-                if self._owns_logger:
-                    close_logger(self.logger)
+                try:
+                    await self._nc.close()
+                finally:
+                    self._ready = False
+                    self._closed = True
+                    for pending in self._pending.values():
+                        pending.future.cancel()
+                    self._pending.clear()
+                    self.logger.info("Оркестратор завершил работу task_id= processed_tasks=%s", self.processed_tasks)
+                    if self._owns_logger:
+                        close_logger(self.logger)
