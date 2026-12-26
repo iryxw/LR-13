@@ -465,3 +465,14 @@ async def test_invalid_result_keeps_waiting_until_timeout(env):
     result = await orchestrator.submit(PAYLOAD)
     assert result["error"]["code"] == "TASK_TIMEOUT"
     assert orchestrator.pending_count == 0
+
+
+async def test_connection_readiness_tracks_lifecycle(env):
+    orchestrator, client = env
+    assert orchestrator.is_connected is True
+    client.is_connected = False
+    assert orchestrator.is_connected is False
+    client.is_connected = True
+    assert orchestrator.is_connected is True
+    await orchestrator.close()
+    assert orchestrator.is_connected is False

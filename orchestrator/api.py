@@ -4,8 +4,10 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Body, FastAPI, Request, Response
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .api_models import HealthResponse, MetricsResponse, ReceivingRequest, ReceivingResponse
 from .core import Orchestrator
@@ -56,6 +58,11 @@ def create_app(*, orchestrator_factory=Orchestrator):
         openapi_tags=[{"name": "Приёмка", "description": "Запуск проверки товарной позиции поставки"}, {"name": "Мониторинг", "description": "Состояние и статистика оркестратора"}],
     )
 
+    def invalid_http_response(request, details):
+        request.app.state.orchestrator.logger.error("Ошибка HTTP-входа task_id= details=%s", details)
+        result = error_response(None, None, "INVALID_PAYLOAD", "Некорректные данные приёмки", status="validation_error", retryable=False, details=details)
+        return JSONResponse(status_code=422, content=ReceivingResponse.model_validate(result).model_dump())
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         details = []
@@ -65,9 +72,15 @@ def create_app(*, orchestrator_factory=Orchestrator):
             if error["type"] == "json_invalid":
                 field = "body"
             details.append({"field": field, "message": VALIDATION_MESSAGES.get(error["type"], "Некорректное значение поля")})
-        request.app.state.orchestrator.logger.error("Ошибка HTTP-входа task_id= details=%s", details)
-        result = error_response(None, None, "INVALID_PAYLOAD", "Некорректные данные приёмки", status="validation_error", retryable=False, details=details)
-        return JSONResponse(status_code=422, content=ReceivingResponse.model_validate(result).model_dump())
+        return invalid_http_response(request, details)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def malformed_encoding(request: Request, exc: StarletteHTTPException):
+        # FastAPI оборачивает ошибку декодирования тела в HTTP 400, тогда как
+        # контракт приёмки требует общую оболочку 422 для неразбираемого JSON.
+        if request.url.path == "/api/receiving" and exc.status_code == 400 and isinstance(exc.__cause__, UnicodeError):
+            return invalid_http_response(request, [{"field": "body", "message": "Некорректная кодировка UTF-8"}])
+        return await http_exception_handler(request, exc)
 
     @app.post(
         "/api/receiving", tags=["Приёмка"], summary="Проверить приёмку товара",
